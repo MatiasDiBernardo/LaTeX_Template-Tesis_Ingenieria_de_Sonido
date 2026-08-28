@@ -1,48 +1,82 @@
 % !TEX program = xelatex
+% !BIB program = biber
+%
+% ─────────────────────────────────────────────────────────────────────────
+% CHANGELOG respecto a la v1 del template (fixes de conflictos de librerías):
+%   1) Se sacó "tocloft" (chocaba con "titletoc" al redefinir \@starttoc).
+%      Los índices de Figuras/Tablas/General ahora se personalizan con
+%      \titlecontents (ver más abajo, cerca de \captionsetup).
+%   2) Se reordenó la carga de "siunitx" para que sea ANTES que "physics"
+%      (los dos definen \qty y compiten entre sí) y se agregó un fix para
+%      restaurar el \qty de siunitx al empezar el documento.
+%   3) Se sacó "inputenc"/"fontenc": no corresponden junto con "fontspec"
+%      al compilar con XeLaTeX (fontspec ya maneja la codificación).
+%   4) \footskip se subió a 14.5pt (mínimo que exige fancyhdr; con un valor
+%      menor tira warning/error de layout).
+%   5) Se eliminaron \usepackage duplicados (fontspec, titlesec, caption,
+%      booktabs, array, siunitx, enumitem) que quedaban de versiones
+%      anteriores del documento.
+% ─────────────────────────────────────────────────────────────────────────
 \documentclass[12pt]{article}
 \usepackage[a4paper]{geometry}
 \usepackage[spanish,es-tabla]{babel}
-\addto\captionsspanish{%
+\addto\captionsspanish{% 
   \renewcommand{\listfigurename}{Índice de Figuras}%
   \renewcommand{\listtablename}{Índice de Tablas}%
-}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-% \usepackage{fontspec}
+} 
+\usepackage{fontspec}
 % biber main
 \usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+% NOTA (fix v1 -> v2): siunitx se carga acá, ANTES que physics (más abajo),
+% porque los dos paquetes definen un comando \qty y compiten entre sí.
+% Cargando siunitx primero evitamos que ese conflicto rompa la compilación.
+\usepackage{siunitx}
 \usepackage{times}
 \usepackage{amsmath}
 \usepackage{setspace}
-\usepackage{enumitem}
+\usepackage{enumitem} % también se usa más abajo para \newlist en el anexo de encuesta
 \usepackage{fancyhdr}
 \usepackage{lipsum}
 \usepackage{csquotes}
 \usepackage{parskip}
 \usepackage[backend=biber, style=apa]{biblatex}
 \addbibresource{references.bib}
-\usepackage{caption}
 \usepackage{floatrow}
 \usepackage{titlesec}
+% NOTA (fix v1 -> v2): acá antes también se cargaba "tocloft" junto con
+% "titletoc". Los dos paquetes redefinen los mismos comandos internos de
+% \@starttoc y entraban en conflicto entre sí (rompía el formato del Índice
+% General/Figuras/Tablas). Se sacó "tocloft" del todo: ahora TODA la
+% personalización de los índices se hace más abajo con \titlecontents,
+% que es el compañero nativo de titlesec/titletoc (sin conflicto).
 \usepackage{titletoc}
 \usepackage{appendix}
 \usepackage{tabularray}
-\usepackage{tocloft} 
-\usepackage{titlesec}
+\usepackage{tabularx}
+\sisetup{output-decimal-marker = {.}}
+% Silencia el warning informativo que tira siunitx al detectar a physics
+% ya cargado más abajo (ver nota sobre el orden siunitx/physics más arriba).
+\ExplSyntaxOn
+\msg_redirect_name:nnn { siunitx } { physics-pkg } { none }
+\ExplSyntaxOff
+\newcommand{\best}[1]{{\bfseries\tablenum{#1}}}  % para agregar negrita en tablas
+\usepackage{makecell}
 \usepackage{physics}
 \usepackage{changepage}
 \usepackage[hidelinks]{hyperref} % eliminar rectangulos rojos en los links
+\usepackage{amssymb}
+\usepackage{pdfpages} % para incluir los anexos (fotos, tablas escaneadas, etc.)
 
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{siunitx}
-\sisetup{output-decimal-marker = {.}}
-\newcommand{\best}[1]{{\bfseries\tablenum{#1}}}  % para agregar negrita en tablas
-\usepackage{caption}
-\usepackage{makecell}
-\usepackage{array}
-
-\usepackage{titlesec}
+% NOTA (fix v1 -> v2): physics sobreescribe el \qty de siunitx al cargarse
+% (ver arriba). Esta línea lo restaura al valor de siunitx justo al empezar
+% el documento, para que \qty se siga comportando como el de siunitx.
+\AtBeginDocument{\RenewCommandCopy\qty\SI}
+% titlesec ya cargado arriba — formatos definidos a continuación:
 \titleformat{\section}
   {\normalfont\fontsize{16}{16}\bfseries}{\thesection .}{0.5ex}{}
 \titleformat{\subsection}
@@ -50,13 +84,11 @@
 \titleformat{\subsubsection}
   {\normalfont\fontsize{14}{14}\bfseries}{\thesubsubsection.}{0.5ex}{}
 
-
 %-----------------CONFIGURACION-------------------------------
 
 % Configuracion de la Pagina 
 \geometry{
     a4paper,
-    total={21cm,29.7cm},
     left=3cm,
     top=2.5cm,
     right=2.5cm,
@@ -64,15 +96,9 @@
 
 \setstretch{1.5} %Interlineado a 1.5
 \setlength{\parindent}{1cm} %Sangría de cada nuevo párrafo a 1cm
+\setlength{\footskip}{14.5pt}  % Mínimo requerido por fancyhdr (~14.49998pt)
 
-% Configuración del pie de página (old)
-% \fancyfoot[C]{\rule{\textwidth}{0.4pt}\\ \hspace*{\fill}\fontsize{12pt}{14pt}\selectfont Evaluación de cadenas de procesamientos en la creación de conjuntos de datos de habla \hspace*{\fill}\thepage} 
-
-%\setlength{\footskip}{0.5 cm}
-
-\setlength{\footskip}{0.05 cm}
-
-% Configuración del pie de página (new by chat)
+% Configuración del pie de página
 \fancyfoot[C]{\rule{\textwidth}{0.4pt}\\[0.5ex]%
   \fontsize{11}{13}\selectfont Título de la tesis.}
 
@@ -87,26 +113,35 @@
 \DefineBibliographyStrings{spanish}{ % Redefinir la cadena de texto para Bibliografía
   references = {BIBLIOGRAFÍA}, % <-- Aquí cerramos correctamente la definición}
 }
-% Configuración global de las descripciones de las figuras
-\captionsetup[figure]{font=small, labelsep=period}
-% Configuración global de las descripciones de las tablas
+
+\captionsetup{font=small, labelsep=period}
+\floatsetup[figure]{capposition=bottom}
+% Configuración de posición y estilo para tablas
 \floatsetup[table]{capposition=top}
-\captionsetup[table]{font=small, labelsep=period}
 
-% Personalización del formato del índice de figuras
-\renewcommand{\cftfigpresnum}{Figura }
-\renewcommand{\cftfigaftersnum}{.}
-\setlength{\cftfignumwidth}{4em}
+% ── Índice de Figuras (reemplazo de tocloft con titletoc) ─────────────────
+\titlecontents{figure}
+  [0em]                               % sangría izquierda
+  {}                                  % formato antes
+  {FIGURA\ \thecontentslabel.\quad}   % prefijo "Figura X."
+  {}                                  % si no tiene número
+  {\titlerule*[0.5pc]{.}\contentspage} % puntos y página
 
-% Personalización del formato del índice de tablas
-\renewcommand{\cfttabpresnum}{Tabla }
-\renewcommand{\cfttabaftersnum}{.}
-\setlength{\cfttabnumwidth}{4em}
+% ── Índice de Tablas (reemplazo de tocloft con titletoc) ──────────────────
+\titlecontents{table}
+  [0em]
+  {}
+  {TABLA\ \thecontentslabel.\quad}    % prefijo "Tabla X."
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage} 
 
-% Personalizar el formato del índice general
-\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}} % Agrega puntos entre el título de la sección y el número de página
-\renewcommand{\cftsecfont}{\bfseries} % Establece la fuente del título de la sección en el índice como negrita
-\renewcommand{\cftsecpagefont}{\bfseries} % Establece la fuente de la página de la sección en el índice como negrita
+% ── Índice General: secciones en negrita con puntos (titletoc) ─────────────────
+\titlecontents{section}
+  [0em]                           % sangría izquierda
+  {\bfseries}                     % formato antes de entrada
+  {\thecontentslabel .\enspace}   % formato del número
+  {}                              % sin número
+  {\titlerule*[0.5pc]{.}\bfseries\contentspage} % puntos + página en negrita
 
      
 % Definir el espaciado entre secciones y subsecciones
@@ -116,15 +151,12 @@
 \titlespacing*{\subsubsection}{1.5cm}{*4}{*1.5}
 
 
-\usepackage{fontspec}
-
 \setmainfont{Calibri Regular.ttf}[
     Path = Fonts/,
     BoldFont = Calibri Bold.TTF,
     ItalicFont = Calibri Italic.ttf,
     BoldItalicFont = Calibri Bold Italic.ttf
 ]
-
 
 \begin{document}
 
@@ -147,7 +179,7 @@
 
 \vspace{36pt}
 
-{\bfseries\fontsize{22pt}{24pt} \selectfont Título de la Tesis \par}
+{\bfseries\fontsize{22pt}{24pt} \selectfont Título de la tesis. \par}
 
 \vspace{22pt}
 
@@ -168,7 +200,7 @@
 \begin{table}[h]
 \hrulefill \\ 
 \begin{tabular}{c}
-Fecha de defensa: mes y año $\lvert$ Locación (Ej. Saenz Peña), Argentina \\
+Fecha de defensa: mes y año $\lvert$ Locación (Ej. Caseros), Buenos Aires, Argentina. \\
 \end{tabular}
 \end{table}
 \hrule
@@ -199,7 +231,7 @@ Fecha de defensa: mes y año $\lvert$ Locación (Ej. Saenz Peña), Argentina \\
 \mbox{} % Contenido de la página en blanco
 \newpage
 
-%-----------------Estado del Arte-----------------
+%-----------------Dedicatoria-----------------
 \newpage
 \thispagestyle{plain} 
 % \section*{DEDICATORIA} 
@@ -225,13 +257,13 @@ Fecha de defensa: mes y año $\lvert$ Locación (Ej. Saenz Peña), Argentina \\
 \input{Secciones/Resumen}
 % \end{titlepage}
 
-%------------------Abstrac------------------------
+%------------------Abstract------------------------
 
 \newpage
 \thispagestyle{plain} 
 % \section*{\centering ABSTRACT} 
 \addcontentsline{toc}{section}{ABSTRACT} % Agregar ABSTRACT al índice
-\input{Secciones/Abstrac}
+\input{Secciones/Abstract}
 
 
 
@@ -254,9 +286,9 @@ Fecha de defensa: mes y año $\lvert$ Locación (Ej. Saenz Peña), Argentina \\
 \section{ESTADO DEL ARTE} 
     \input{Secciones/Estado del Arte}
 
-%-----------------Desarrollo-----------------
+%-----------------Metodología-----------------
 \newpage
-\section{DESARROLLO} 
+\section{METODOLOGÍA} 
     \input{Secciones/Metodologia}
 
 %-----------------Resultados y análisis-----------------
@@ -280,11 +312,29 @@ Fecha de defensa: mes y año $\lvert$ Locación (Ej. Saenz Peña), Argentina \\
 
 \printbibliography[title={BIBLIOGRAFÍA}, heading=bibintoc]
 
-%-----------------ANEXO-----------------
+%-----------------ANEXOS-----------------
 \newpage
 \appendix
-\section*{ANEXO I} 
-    \input{Secciones/Anexo}
+
+% Podés usar uno o varios anexos según lo que necesites. Cada anexo se agrega
+% manualmente al índice general con \addcontentsline (porque \section* no lo hace).
+% Ejemplo con un solo anexo:
+
+\section*{ANEXO I}
+\addcontentsline{toc}{section}{ANEXO I}
+\input{Secciones/Anexo}
+
+% Ejemplo si necesitás más de un anexo (descomentar y renombrar los \input según corresponda):
+% \newpage
+% \section*{ANEXO II}
+% \addcontentsline{toc}{section}{ANEXO II}
+% \input{Secciones/Anexo2}
+%
+% \newpage
+% \section*{ANEXO III}
+% \addcontentsline{toc}{section}{ANEXO III}
+% \input{Secciones/Anexo3}
   
 \end{document}
+
 
